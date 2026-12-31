@@ -1,0 +1,909 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Новый год в России 🎄</title>
+
+<link rel="stylesheet"
+href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  color: white;
+  background: #06152b;
+  overflow: hidden;
+}
+
+#map {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.header {
+  position: absolute;
+  z-index: 1000;
+  top: 15px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(650px, 94%);
+  text-align: center;
+  padding: 17px;
+  border: 1px solid #ffffff35;
+  border-radius: 20px;
+  background: linear-gradient(135deg,#102b50eF,#07172eeF);
+  box-shadow: 0 8px 35px #0008;
+  backdrop-filter: blur(12px);
+}
+
+.header h1 {
+  margin: 0 0 8px;
+  font-size: clamp(21px,4vw,34px);
+  color: #ffe6a0;
+  text-shadow: 0 0 18px #ffcf65;
+}
+
+.header p {
+  margin: 0;
+  font-size: 13px;
+  color: #d5e8ff;
+}
+
+.panel {
+  position: absolute;
+  z-index: 1000;
+  left: 15px;
+  bottom: 20px;
+  width: 290px;
+  max-width: calc(100% - 30px);
+  padding: 18px;
+  border: 1px solid #ffffff35;
+  border-radius: 18px;
+  background: #071a31ed;
+  box-shadow: 0 8px 35px #0008;
+  backdrop-filter: blur(12px);
+}
+
+.panel h2 {
+  margin: 0 0 12px;
+  color: #ffe6a0;
+  font-size: 20px;
+}
+
+.panel p {
+  margin: 8px 0;
+  color: #dceaff;
+  font-size: 14px;
+}
+
+.time {
+  font-size: 26px !important;
+  font-weight: bold;
+  color: #fff !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.countdown-small {
+  font-size: 17px !important;
+  color: #ffdb83 !important;
+  font-weight: bold;
+}
+
+button {
+  border: 0;
+  border-radius: 10px;
+  padding: 11px 14px;
+  margin-top: 9px;
+  cursor: pointer;
+  font-weight: bold;
+  color: #15213a;
+  background: linear-gradient(135deg,#ffe6a0,#eebd51);
+  transition: .2s;
+}
+
+button:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.1);
+}
+
+button.secondary {
+  color: white;
+  background: #24466d;
+}
+
+.admin {
+  position: absolute;
+  z-index: 1100;
+  top: 15px;
+  right: 15px;
+}
+
+.admin-box {
+  display: none;
+  position: absolute;
+  top: 55px;
+  right: 0;
+  width: 260px;
+  padding: 15px;
+  border-radius: 15px;
+  border: 1px solid #ffffff35;
+  background: #071a31f5;
+  box-shadow: 0 8px 35px #0009;
+}
+
+.admin-box button {
+  width: 100%;
+  display: block;
+}
+
+.admin-box h3 {
+  color: #ffe6a0;
+  margin-top: 0;
+}
+
+.legend {
+  position: absolute;
+  z-index: 1000;
+  bottom: 20px;
+  right: 15px;
+  padding: 13px;
+  background: #071a31ed;
+  border: 1px solid #ffffff35;
+  border-radius: 13px;
+  font-size: 12px;
+}
+
+.legend div {
+  margin: 6px 0;
+}
+
+.dot {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  margin-right: 7px;
+}
+
+.green { background: #26e58a; }
+.red { background: #ff5151; }
+.gray { background: #9aa8b8; }
+
+#countdownOverlay,
+#celebration {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background: radial-gradient(circle,#173b68f5,#020a1af7);
+  flex-direction: column;
+  padding: 20px;
+}
+
+#countdownOverlay h1 {
+  font-size: clamp(30px,8vw,75px);
+  color: #ffe6a0;
+  text-shadow: 0 0 30px #ffc44d;
+}
+
+#bigNumber {
+  font-size: clamp(100px,25vw,220px);
+  font-weight: bold;
+  color: white;
+  text-shadow: 0 0 35px #ffcf65;
+  animation: pulse 1s infinite;
+}
+
+#celebration h1 {
+  font-size: clamp(40px,9vw,85px);
+  color: #ffe6a0;
+  text-shadow: 0 0 35px #ffbd3e;
+  animation: pulse 1.5s infinite;
+}
+
+#celebration p {
+  font-size: clamp(18px,4vw,30px);
+}
+
+@keyframes pulse {
+  0%,100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+
+.snow {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  overflow: hidden;
+}
+
+.flake {
+  position: absolute;
+  top: -20px;
+  color: white;
+  opacity: .8;
+  animation: fall linear infinite;
+  text-shadow: 0 0 8px white;
+}
+
+@keyframes fall {
+  to {
+    transform: translateY(110vh) translateX(50px) rotate(360deg);
+  }
+}
+
+.firework {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ffe08a;
+  box-shadow:
+    0 -45px #ffe08a,
+    32px -32px #ff6d6d,
+    45px 0 #ffe08a,
+    32px 32px #ff6d6d,
+    0 45px #ffe08a,
+    -32px 32px #ff6d6d,
+    -45px 0 #ffe08a,
+    -32px -32px #ff6d6d;
+  animation: explode 1.5s ease-out infinite;
+}
+
+@keyframes explode {
+  0% { transform: scale(.1); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+
+.leaflet-popup-content-wrapper {
+  background: #102b50;
+  color: white;
+  border: 1px solid #ffe6a0;
+}
+
+.leaflet-popup-tip {
+  background: #102b50;
+}
+
+@media(max-width:600px) {
+  .panel {
+    bottom: 10px;
+    left: 10px;
+    width: 240px;
+  }
+
+  .legend {
+    right: 10px;
+    bottom: 10px;
+    font-size: 10px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div id="map"></div>
+
+<div class="header">
+  <h1>🎄 Новый год в России 🎄</h1>
+  <p>Следи за наступлением Нового года во всех регионах страны</p>
+</div>
+
+<div class="panel" id="regionPanel">
+  <h2 id="regionName">Выбери регион</h2>
+  <p>Нажми на регион России на карте</p>
+  <p id="regionTime"></p>
+  <p id="regionCountdown"></p>
+  <button onclick="setMyRegion()">⭐ Это мой регион</button>
+  <p id="myRegionText"></p>
+</div>
+
+<div class="admin">
+  <button onclick="toggleAdmin()">⚙ Админ-панель</button>
+  <div class="admin-box" id="adminBox">
+    <h3>🎛 Управление</h3>
+    <button onclick="playBells()">🔔 Тест звонка</button>
+    <button onclick="playMusic()">🎶 Тест новогоднего звона</button>
+    <button onclick="startTest()">⏱ Тест Нового года — 10 сек</button>
+    <button onclick="startRealCountdown()">🎄 Тест отсчёта — 60 сек</button>
+    <button class="secondary" onclick="stopScenario()">⏹ Остановить сценарий</button>
+    <button class="secondary" onclick="stopAllAudio()">🔇 Остановить звук</button>
+  </div>
+</div>
+
+<div class="legend">
+  <div><span class="dot green"></span>Новый год наступил</div>
+  <div><span class="dot red"></span>Новый год ещё не наступил</div>
+  <div><span class="dot gray"></span>Часовой пояс не определён</div>
+</div>
+
+<div class="snow" id="snow"></div>
+
+<div id="countdownOverlay">
+  <h1>🎄 До Нового года 🎄</h1>
+  <div id="bigNumber">60</div>
+  <p>Россия встречает Новый год!</p>
+</div>
+
+<div id="celebration">
+  <h1>🎉 С Новым годом! 🎉</h1>
+  <p>Пусть новый год принесёт счастье, радость и исполнение желаний!</p>
+  <p>✨ 🎄 ✨</p>
+  <button onclick="closeCelebration()">Закрыть</button>
+</div>
+
+<audio id="newYearAudio" preload="auto">
+  <source src="newyear-bells.m4a" type="audio/mp4">
+</audio>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+// ------------------------------------
+// КАРТА
+// ------------------------------------
+
+const map = L.map('map', {
+  zoomControl: true,
+  minZoom: 2
+}).setView([62, 95], 3);
+
+L.tileLayer(
+  'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+  {
+    attribution: '&copy; OpenStreetMap',
+    maxZoom: 18
+  }
+).addTo(map);
+
+// ------------------------------------
+// ЧАСОВЫЕ ПОЯСА РЕГИОНОВ
+// ------------------------------------
+
+const zones = [
+  { zone: 2, names: ['Калининградская область','Kaliningrad Oblast'] },
+
+  { zone: 3, names: [
+    'Москва','Moscow','Московская область','Moscow Oblast',
+    'Санкт-Петербург','Saint Petersburg',
+    'Ленинградская область','Leningrad Oblast',
+    'Адыгея','Республика Адыгея','Adygea',
+    'Дагестан','Республика Дагестан','Dagestan',
+    'Ингушетия','Республика Ингушетия','Ingushetia',
+    'Кабардино-Балкария','Кабардино-Балкарская Республика',
+    'Kabardino-Balkaria',
+    'Карачаево-Черкесия','Karachay-Cherkessia',
+    'Северная Осетия','Республика Северная Осетия — Алания',
+    'North Ossetia-Alania',
+    'Чечня','Чеченская Республика','Chechnya',
+    'Краснодарский край','Krasnodar Krai',
+    'Ставропольский край','Stavropol Krai',
+    'Ростовская область','Rostov Oblast',
+    'Волгоградская область','Volgograd Oblast',
+    'Астраханская область','Astrakhan Oblast',
+    'Крым','Республика Крым','Crimea',
+    'Севастополь','Sevastopol',
+    'Белгородская область','Belgorod Oblast',
+    'Брянская область','Bryansk Oblast',
+    'Владимирская область','Vladimir Oblast',
+    'Воронежская область','Voronezh Oblast',
+    'Ивановская область','Ivanovo Oblast',
+    'Калужская область','Kaluga Oblast',
+    'Курская область','Kursk Oblast',
+    'Липецкая область','Lipetsk Oblast',
+    'Орловская область','Oryol Oblast',
+    'Рязанская область','Ryazan Oblast',
+    'Смоленская область','Smolensk Oblast',
+    'Тамбовская область','Tambov Oblast',
+    'Тверская область','Tver Oblast',
+    'Тульская область','Tula Oblast',
+    'Ярославская область','Yaroslavl Oblast',
+    'Костромская область','Kostroma Oblast',
+    'Кировская область','Kirov Oblast',
+    'Нижегородская область','Nizhny Novgorod Oblast',
+    'Пензенская область','Penza Oblast',
+    'Самарская область','Samara Oblast',
+    'Саратовская область','Saratov Oblast',
+    'Ульяновская область','Ulyanovsk Oblast',
+    'Чувашия','Чувашская Республика','Chuvashia',
+    'Марий Эл','Республика Марий Эл','Mari El',
+    'Мордовия','Республика Мордовия','Mordovia',
+    'Татарстан','Республика Татарстан','Tatarstan',
+    'Удмуртия','Удмуртская Республика','Udmurtia'
+  ]},
+
+  { zone: 4, names: [
+    'Самарская область','Samara Oblast',
+    'Саратовская область','Saratov Oblast',
+    'Ульяновская область','Ulyanovsk Oblast',
+    'Астраханская область','Astrakhan Oblast',
+    'Оренбургская область','Orenburg Oblast',
+    'Башкортостан','Республика Башкортостан','Bashkortostan'
+  ]},
+
+  { zone: 5, names: [
+    'Свердловская область','Sverdlovsk Oblast',
+    'Екатеринбург','Челябинская область','Chelyabinsk Oblast',
+    'Курганская область','Kurgan Oblast',
+    'Пермский край','Perm Krai',
+    'Тюменская область','Tyumen Oblast',
+    'Ханты-Мансийский автономный округ','Khanty-Mansi',
+    'Ямало-Ненецкий автономный округ','Yamalo-Nenets'
+  ]},
+
+  { zone: 6, names: [
+    'Омская область','Omsk Oblast'
+  ]},
+
+  { zone: 7, names: [
+    'Новосибирская область','Novosibirsk Oblast',
+    'Томская область','Tomsk Oblast',
+    'Кемеровская область','Kemerovo Oblast',
+    'Кузбасс','Алтайский край','Altai Krai',
+    'Республика Алтай','Altai Republic',
+    'Красноярский край','Krasnoyarsk Krai',
+    'Хакасия','Республика Хакасия','Khakassia',
+    'Тыва','Республика Тыва','Tuva'
+  ]},
+
+  { zone: 8, names: [
+    'Иркутская область','Irkutsk Oblast',
+    'Бурятия','Республика Бурятия','Buryatia'
+  ]},
+
+  { zone: 9, names: [
+    'Забайкальский край','Zabaykalsky Krai',
+    'Амурская область','Amur Oblast',
+    'Якутия','Республика Саха','Sakha'
+  ]},
+
+  { zone: 10, names: [
+    'Приморский край','Primorsky Krai',
+    'Хабаровский край','Khabarovsk Krai',
+    'Еврейская автономная область','Jewish Autonomous Oblast',
+    'Средняя Якутия'
+  ]},
+
+  { zone: 11, names: [
+    'Магаданская область','Magadan Oblast',
+    'Сахалинская область','Sakhalin Oblast',
+    'Камчатский край','Kamchatka Krai',
+    'Чукотский автономный округ','Chukotka',
+    'Верхоянский район','Оймяконский район'
+  ]}
+];
+
+function normalizeName(name) {
+  return String(name || '')
+    .toLowerCase()
+    .replaceAll('ё','е')
+    .replace(/[—–-]/g,' ')
+    .replace(/\s+/g,' ')
+    .trim();
+}
+
+function getZone(name) {
+  const normalized = normalizeName(name);
+
+  for (const item of zones) {
+    for (const alias of item.names) {
+      if (normalizeName(alias) === normalized) {
+        return item.zone;
+      }
+    }
+  }
+
+  return null;
+}
+
+function getFeatureName(feature) {
+  const p = feature.properties || {};
+  return p.name_ru || p.name || p.NAME_1 ||
+         p.region || p.NAME || 'Регион России';
+}
+
+// ------------------------------------
+// ВРЕМЯ И ЦВЕТА РЕГИОНОВ
+// ------------------------------------
+
+let selectedRegion = null;
+let selectedZone = null;
+let regionLayer = null;
+
+function getRegionTime(zone) {
+  return new Date(Date.now() + zone * 3600000);
+}
+
+function getRemaining(zone) {
+  const now = getRegionTime(zone);
+  const nextYear = now.getUTCFullYear() + 1;
+  const target = Date.UTC(nextYear, 0, 1, 0, 0, 0);
+  return target - now.getTime();
+}
+
+function formatRemaining(ms) {
+  if (ms <= 0) return '🎉 Новый год наступил!';
+
+  const seconds = Math.floor(ms / 1000);
+  const days = Math.floor(seconds / 86400);
+  const hours = Math.floor((seconds % 86400) / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const secs = seconds % 60;
+
+  return `${days} д. ${hours} ч. ${minutes} мин. ${secs} сек.`;
+}
+
+function regionStyle(feature) {
+  const name = getFeatureName(feature);
+  const zone = getZone(name);
+
+  if (zone === null) {
+    return {
+      color: '#b5c3d1',
+      weight: 1,
+      fillColor: '#9aa8b8',
+      fillOpacity: 0.35
+    };
+  }
+
+  const remaining = getRemaining(zone);
+  const color = remaining <= 0 ? '#26e58a' : '#ff5151';
+
+  return {
+    color: '#ffffff',
+    weight: 1,
+    fillColor: color,
+    fillOpacity: 0.62
+  };
+}
+
+function showRegion(feature, layer) {
+  const name = getFeatureName(feature);
+  const zone = getZone(name);
+
+  layer.bindTooltip(name, {
+    sticky: true
+  });
+
+  layer.on('click', () => {
+    selectedRegion = name;
+    selectedZone = zone;
+    updatePanel();
+    map.fitBounds(layer.getBounds(), {
+      padding: [40,40],
+      maxZoom: 7
+    });
+  });
+}
+
+fetch(
+  'https://raw.githubusercontent.com/codeforgermany/click_that_hood/main/public/data/russia.geojson'
+)
+.then(response => {
+  if (!response.ok) throw new Error('Не удалось загрузить карту');
+  return response.json();
+})
+.then(data => {
+  regionLayer = L.geoJSON(data, {
+    style: regionStyle,
+    onEachFeature: showRegion
+  }).addTo(map);
+
+  map.fitBounds(regionLayer.getBounds());
+})
+.catch(error => {
+  console.error(error);
+  alert('Не удалось загрузить карту регионов. Проверь подключение к интернету.');
+});
+
+// ------------------------------------
+// ПАНЕЛЬ РЕГИОНА
+// ------------------------------------
+
+function updatePanel() {
+  const name = document.getElementById('regionName');
+  const time = document.getElementById('regionTime');
+  const countdown = document.getElementById('regionCountdown');
+
+  if (!selectedRegion) return;
+
+  name.textContent = selectedRegion;
+
+  if (selectedZone === null) {
+    time.textContent = 'Часовой пояс не определён';
+    countdown.textContent = '';
+    return;
+  }
+
+  const local = getRegionTime(selectedZone);
+  time.textContent = 'Местное время: ' +
+    local.toISOString().slice(11,19);
+
+  countdown.textContent = formatRemaining(
+    getRemaining(selectedZone)
+  );
+
+  document.getElementById('myRegionText').textContent =
+    localStorage.getItem('myRegion') === selectedRegion
+      ? '⭐ Это твой регион'
+      : '';
+}
+
+function setMyRegion() {
+  if (!selectedRegion) {
+    alert('Сначала выбери регион на карте');
+    return;
+  }
+
+  if (selectedZone === null) {
+    alert('Для этого региона пока не определён часовой пояс');
+    return;
+  }
+
+  localStorage.setItem('myRegion', selectedRegion);
+  localStorage.setItem('myZone', selectedZone);
+
+  document.getElementById('myRegionText').textContent =
+    '⭐ Это твой регион';
+}
+
+const savedRegion = localStorage.getItem('myRegion');
+const savedZone = localStorage.getItem('myZone');
+
+if (savedRegion && savedZone !== null) {
+  selectedRegion = savedRegion;
+  selectedZone = Number(savedZone);
+  updatePanel();
+}
+
+// ------------------------------------
+// СНЕГ
+// ------------------------------------
+
+const snow = document.getElementById('snow');
+
+for (let i = 0; i < 75; i++) {
+  const flake = document.createElement('div');
+  flake.className = 'flake';
+  flake.textContent = '❄';
+  flake.style.left = Math.random() * 100 + '%';
+  flake.style.fontSize = (8 + Math.random() * 17) + 'px';
+  flake.style.animationDuration = (5 + Math.random() * 12) + 's';
+  flake.style.animationDelay = (-Math.random() * 15) + 's';
+  snow.appendChild(flake);
+}
+
+// ------------------------------------
+// ЗВУКИ
+// ------------------------------------
+
+let audioContext = null;
+let masterGain = null;
+
+function enableAudio() {
+  if (!audioContext) {
+    audioContext = new (
+      window.AudioContext || window.webkitAudioContext
+    )();
+
+    masterGain = audioContext.createGain();
+    masterGain.gain.value = 0.3;
+    masterGain.connect(audioContext.destination);
+  }
+
+  if (audioContext.state === 'suspended') {
+    audioContext.resume();
+  }
+}
+
+function tone(frequency, duration, volume = 0.2) {
+  enableAudio();
+
+  const oscillator = audioContext.createOscillator();
+  const gain = audioContext.createGain();
+
+  oscillator.type = 'sine';
+  oscillator.frequency.value = frequency;
+
+  gain.gain.setValueAtTime(volume, audioContext.currentTime);
+  gain.gain.exponentialRampToValueAtTime(
+    0.001,
+    audioContext.currentTime + duration
+  );
+
+  oscillator.connect(gain);
+  gain.connect(masterGain);
+
+  oscillator.start();
+  oscillator.stop(audioContext.currentTime + duration);
+}
+
+function playBells() {
+  enableAudio();
+
+  const notes = [
+    659, 784, 988, 784,
+    659, 784, 988, 1175
+  ];
+
+  notes.forEach((note, i) => {
+    setTimeout(() => tone(note, 1.5, 0.22), i * 850);
+  });
+}
+
+// Вместо прежней мелодии — загруженная запись
+function playMusic() {
+  const audio = document.getElementById('newYearAudio');
+
+  audio.pause();
+  audio.currentTime = 0;
+  audio.volume = 1;
+
+  audio.play().catch(error => {
+    console.warn('Не удалось запустить аудио:', error);
+    alert('Разреши воспроизведение звука или нажми кнопку теста ещё раз.');
+  });
+}
+
+function stopAllAudio() {
+  const audio = document.getElementById('newYearAudio');
+  audio.pause();
+  audio.currentTime = 0;
+}
+
+// ------------------------------------
+// НОВОГОДНИЙ СЦЕНАРИЙ
+// ------------------------------------
+
+let scenarioTimer = null;
+let scenarioActive = false;
+let celebrationActive = false;
+
+function hideCountdown() {
+  document.getElementById('countdownOverlay').style.display = 'none';
+}
+
+function closeCelebration() {
+  document.getElementById('celebration').style.display = 'none';
+  celebrationActive = false;
+}
+
+function stopScenario() {
+  clearInterval(scenarioTimer);
+  scenarioTimer = null;
+  scenarioActive = false;
+  hideCountdown();
+  closeCelebration();
+}
+
+function startTest() {
+  startScenario(10);
+}
+
+function startRealCountdown() {
+  startScenario(60);
+}
+
+function startScenario(seconds) {
+  stopScenario();
+  stopAllAudio();
+
+  scenarioActive = true;
+
+  // Запуск из кнопки админ-панели разрешает звук
+  enableAudio();
+
+  const overlay = document.getElementById('countdownOverlay');
+  const number = document.getElementById('bigNumber');
+
+  overlay.style.display = 'flex';
+  number.textContent = seconds;
+
+  playBells();
+
+  let remaining = seconds;
+
+  scenarioTimer = setInterval(() => {
+    remaining--;
+
+    number.textContent = Math.max(remaining, 0);
+
+    if (remaining <= 0) {
+      clearInterval(scenarioTimer);
+      scenarioTimer = null;
+      scenarioActive = false;
+
+      hideCountdown();
+      celebrate();
+    }
+  }, 1000);
+}
+
+function celebrate() {
+  if (celebrationActive) return;
+
+  celebrationActive = true;
+  document.getElementById('celebration').style.display = 'flex';
+
+  playMusic();
+
+  // Фейерверки
+  for (let i = 0; i < 12; i++) {
+    const firework = document.createElement('div');
+    firework.className = 'firework';
+    firework.style.left = (5 + Math.random() * 90) + '%';
+    firework.style.top = (10 + Math.random() * 75) + '%';
+    firework.style.animationDelay = (Math.random() * 1.5) + 's';
+
+    document.getElementById('celebration').appendChild(firework);
+  }
+}
+
+// ------------------------------------
+// АВТОМАТИЧЕСКИЙ ОТСЧЁТ ДЛЯ ВЫБРАННОГО РЕГИОНА
+// ------------------------------------
+
+let lastEvent = '';
+
+setInterval(() => {
+  updatePanel();
+
+  if (selectedZone === null || scenarioActive) return;
+
+  const remaining = getRemaining(selectedZone);
+  const local = getRegionTime(selectedZone);
+  const year = local.getUTCFullYear();
+  const eventKey = selectedRegion + '-' + year;
+
+  if (remaining > 0 && remaining <= 60000 &&
+      lastEvent !== eventKey) {
+    lastEvent = eventKey;
+    startScenario(Math.ceil(remaining / 1000));
+  }
+
+  if (remaining <= 0 && lastEvent === eventKey &&
+      !celebrationActive) {
+    lastEvent = eventKey + '-done';
+    celebrate();
+  }
+}, 250);
+
+// ------------------------------------
+// АДМИН-ПАНЕЛЬ
+// ------------------------------------
+
+function toggleAdmin() {
+  const box = document.getElementById('adminBox');
+
+  box.style.display =
+    box.style.display === 'block' ? 'none' : 'block';
+}
+
+// ------------------------------------
+// ЗАЩИТА ОТ СЛУЧАЙНОГО УХОДА СО СЦЕНАРИЯ
+// ------------------------------------
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') {
+    stopScenario();
+    stopAllAudio();
+  }
+});
+</script>
+
+</body>
+</html>
